@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bajo el mismo cielo</title>
+
+  <!-- Luxury Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Great+Vibes&family=Montserrat:wght@200;300;400;500&display=swap" rel="stylesheet" />
+
+  <!-- Standard global Three.js r128 + OrbitControls (no ES module import maps) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    :root {
+      --bg-black: #000000;
+      --pure-white: #FFFFFF;
+      --silver: #B8B8C2;
+      --silver-dim: #7D7E87;
+      --border-hairline: rgba(255, 255, 255, 0.28);
+      --border-subtle: rgba(255, 255, 255, 0.14);
+      --glass: rgba(10, 10, 12, 0.78);
+      --font-script: 'Great Vibes', 'Cormorant Garamond', cursive;
+      --font-serif: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg-black);
+      color: var(--pure-white);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(10px, 2.2vw, 24px);
+      background:
+        radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.04) 0%, rgba(0, 0, 0, 1) 66%),
+        #000000;
+    }
+
+    /* Quick, safe CSS fade-in that defaults to visible */
+    @keyframes gentleFadeIn {
+      from { opacity: 0.2; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Outer luxury square/editorial frame */
+    .luxury-frame {
+      position: relative;
+      width: min(100%, 880px);
+      min-height: min(94vh, 890px);
+      border: 1px solid var(--border-hairline);
+      background: rgba(0, 0, 0, 0.92);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: clamp(14px, 2.8vw, 30px);
+      box-shadow:
+        0 0 80px rgba(255, 255, 255, 0.03),
+        inset 0 0 60px rgba(255, 255, 255, 0.015);
+      overflow: hidden;
+    }
+
+    .luxury-frame::before {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      pointer-events: none;
+    }
+
+    /* Header: Title/Controls (left) + Spotify (right) */
+    .frame-header {
+      position: relative;
+      z-index: 25;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      animation: gentleFadeIn 1s ease forwards;
+    }
+
+    .header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .brand-mark {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-mark .eyebrow {
+      font-size: 8.5px;
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+      color: var(--silver-dim);
+      font-weight: 300;
+    }
+
+    .brand-mark .title {
+      font-family: var(--font-serif);
+      font-size: clamp(14px, 2vw, 17px);
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--pure-white);
+      font-weight: 400;
+    }
+
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ctrl-btn {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--silver);
+      font-family: var(--font-sans);
+      font-size: 8px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 5px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .ctrl-btn:hover,
+    .ctrl-btn.active {
+      border-color: var(--pure-white);
+      color: var(--bg-black);
+      background: var(--pure-white);
+    }
+
+    /* Spotify widget (top-right) */
+    .spotify-widget {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      position: relative;
+    }
+
+    .spotify-bar {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 10px 6px 7px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .spotify-circle-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--pure-white);
+      color: var(--bg-black);
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.25s ease;
+    }
+
+    .spotify-circle-btn:hover {
+      transform: scale(1.06);
+    }
+
+    .spotify-circle-btn svg {
+      width: 17px;
+      height: 17px;
+      fill: #000000;
+    }
+
+    .spotify-info {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      max-width: 155px;
+      min-width: 105px;
+    }
+
+    .spotify-label {
+      font-size: 7px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--silver-dim);
+      white-space: nowrap;
+    }
+
+    .spotify-track-name {
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: var(--pure-white);
+      font-weight: 300;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+    }
+
+    .spotify-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .track-pill {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: var(--silver);
+      font-family: var(--font-sans);
+      font-size: 8px;
+      letter-spacing: 0.1em;
+      padding: 4px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .track-pill.active,
+    .track-pill:hover {
+      background: var(--pure-white);
+      color: var(--bg-black);
+      border-color: var(--pure-white);
+    }
+
+    .spotify-ext-link {
+      color: var(--silver);
+      text-decoration: none;
+      font-size: 10px;
+      padding: 3px 5px;
+      transition: color 0.2s ease;
+    }
+
+    .spotify-ext-link:hover {
+      color: var(--pure-white);
+    }
+
+    .spotify-embed-panel {
+      width: 292px;
+      border: 1px solid var(--border-subtle);
+      background: #0b0b0d;
+      border-radius: 12px;
+      overflow: hidden;
+      display: none;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85);
+    }
+
+    .spotify-embed-panel.open {
+      display: block;
+    }
+
+    /* 3D Sphere Stage — guaranteed explicit height */
+    .stage-wrapper {
+      position: relative;
+      width: 100%;
+      height: clamp(320px, 52vh, 500px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 8px 0;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+      z-index: 2;
+    }
+
+    #canvas-container canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    .orbital-halo {
+      position: absolute;
+      width: min(76vw, 440px);
+      height: min(76vw, 440px);
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .drag-hint {
+      position: absolute;
+      bottom: 8px;
+      left: 4px;
+      font-size: 8px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.36);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* Footer: Romantic quote + astronomical metadata */
+    .editorial-footer {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding-top: 4px;
+      animation: gentleFadeIn 1.3s ease forwards;
+    }
+
+    .romantic-quote {
+      font-family: var(--font-script);
+      font-size: clamp(28px, 5vw, 46px);
+      line-height: 1.15;
+      color: var(--pure-white);
+      font-weight: 400;
+      text-shadow: 0 0 22px rgba(255, 255, 255, 0.14);
+      padding: 0 8px;
+    }
+
+    .sub-quote {
+      font-family: var(--font-sans);
+      font-size: clamp(7.5px, 1.2vw, 9.5px);
+      letter-spacing: 0.26em;
+      line-height: 1.65;
+      text-transform: uppercase;
+      color: var(--silver);
+      font-weight: 300;
+      max-width: 640px;
+      padding: 0 10px;
+    }
+
+    .divider-line {
+      width: 56px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+      margin: 2px 0;
+    }
+
+    .astro-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: clamp(8px, 1.25vw, 10px);
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.9);
+      font-weight: 300;
+    }
+
+    .astro-meta .date-line {
+      color: var(--silver);
+      letter-spacing: 0.26em;
+      font-size: clamp(7.5px, 1.1vw, 9px);
+    }
+
+    /* Ephemeris modal */
+    .astro-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.84);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 18px;
+    }
+
+    .astro-modal.open {
+      display: flex;
+    }
+
+    .astro-modal-card {
+      width: min(100%, 480px);
+      border: 1px solid var(--border-hairline);
+      background: #060608;
+      padding: 24px 22px;
+      position: relative;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      background: none;
+      border: none;
+      color: var(--silver);
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .modal-close:hover {
+      color: var(--pure-white);
+    }
+
+    .modal-title {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      font-weight: 400;
+      margin-bottom: 12px;
+    }
+
+    .ephem-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 14px;
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 12px 0;
+      margin-bottom: 14px;
+    }
+
+    .ephem-item .k {
+      font-size: 7.5px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--silver-dim);
+      margin-bottom: 2px;
+    }
+
+    .ephem-item .v {
+      font-size: 11px;
+      color: var(--pure-white);
+      font-weight: 300;
+    }
+
+    .ephem-section-title {
+      font-size: 8.5px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--silver);
+      margin: 10px 0 8px;
+    }
+
+    .ephem-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ephem-list li {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: rgba(255, 255, 255, 0.88);
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .ephem-list li span:last-child {
+      color: var(--silver);
+      font-size: 9.5px;
+    }
+
+    @media (max-width: 680px) {
+      .frame-header {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+      .header-left {
+        align-items: center;
+      }
+      .top-controls {
+        justify-content: center;
+      }
+      .spotify-widget {
+        align-items: center;
+      }
+      .spotify-embed-panel {
+        width: min(92vw, 300px);
+      }
+      .drag-hint {
+        display: none;
+      }
+      .stage-wrapper {
+        height: clamp(290px, 46vh, 420px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="luxury-frame" aria-label="Our Universe — Mapa Estelar 3D">
+    <!-- HEADER -->
+    <header class="frame-header">
+      <div class="header-left">
+        <div class="brand-mark">
+          <span class="eyebrow">Edición Astronómica</span>
+          <span class="title">OUR UNIVERSE</span>
+        </div>
+        <div class="top-controls" aria-label="Controles del mapa estelar">
+          <button class="ctrl-btn active" id="toggleLines" type="button">Constelaciones</button>
+          <button class="ctrl-btn active" id="toggleLabels" type="button">Nombres</button>
+          <button class="ctrl-btn active" id="toggleGrid" type="button">Cuadrícula</button>
+          <button class="ctrl-btn" id="openInfoBtn" type="button">Info</button>
+        </div>
+      </div>
+
+      <!-- SPOTIFY SOUNDTRACK WIDGET -->
+      <section class="spotify-widget" aria-label="Nuestra Banda Sonora en Spotify">
+        <div class="spotify-bar">
+          <button class="spotify-circle-btn" id="spotifyToggleBtn" type="button" title="Mostrar/ocultar reproductor de Spotify" aria-label="Abrir reproductor de Spotify">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
+            </svg>
+          </button>
+
+          <div class="spotify-info">
+            <span class="spotify-label">Nuestra Banda Sonora</span>
+            <span class="spotify-track-name" id="activeTrackName">Pista I · Spotify</span>
+          </div>
+
+          <div class="spotify-actions">
+            <a class="spotify-ext-link" id="spotifyDirectLink" href="https://open.spotify.com/track/7Ewz6bJ97vUqk5HdkvguFQ" target="_blank" rel="noopener noreferrer" title="Abrir en Spotify">↗</a>
+          </div>
+        </div>
+
+        <div class="spotify-embed-panel" id="spotifyEmbedPanel">
+          <div id="spotifyEmbedContainer">
+            <iframe
+              style="border-radius:12px; display:block;"
+              src="https://open.spotify.com/embed/track/7Ewz6bJ97vUqk5HdkvguFQ?utm_source=generator&theme=0"
+              width="100%"
+              height="80"
+              frameborder="0"
+              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+              loading="lazy"
+            ></iframe>
+          </div>
+        </div>
+      </section>
+    </header>
+
+    <!-- 3D CELESTIAL SPHERE STAGE -->
+    <section class="stage-wrapper" aria-label="Esfera celeste tridimensional interactiva">
+      <div class="orbital-halo"></div>
+      <div id="canvas-container"></div>
+      <div class="drag-hint">Arrastra para explorar 360°</div>
+    </section>
+
+    <!-- FOOTER COPY -->
+    <footer class="editorial-footer">
+      <h1 class="romantic-quote">«Entre millones de estrellas, coincidimos tú y yo.»</h1>
+      <p class="sub-quote">Y DESDE ENTONCES, ESTA FECHA TIENE UN LUGAR ESPECIAL EN MI UNIVERSO.</p>
+      <div class="divider-line"></div>
+      <div class="astro-meta">
+        <span>BOGOTÁ, DISTRITO CAPITAL, COLOMBIA</span>
+        <span class="date-line">VIERNES 6 MARZO 2026 — 08:00 A. M.</span>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ASTRONOMICAL DATA MODAL -->
+  <div class="astro-modal" id="astroModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="astro-modal-card">
+      <button class="modal-close" id="closeModalBtn" type="button" aria-label="Cerrar">&times;</button>
+      <h2 class="modal-title" id="modalTitle">Datos Astronómicos</h2>
+      <div class="ephem-grid" id="ephemSummary"></div>
+      <div class="ephem-section-title">Sol, Luna y Planetas (Alt ≥ 0° visible sobre el horizonte)</div>
+      <ul class="ephem-list" id="ephemBodiesList"></ul>
+      <div class="ephem-section-title">Nota de Precisión</div>
+      <p style="font-size:10px; line-height:1.65; color:var(--silver); letter-spacing:0.04em;">
+        Cálculos realizados mediante fórmulas IAU / Meeus para Bogotá (4.7110° N, 74.0721° O) el viernes 6 de marzo de 2026 a las 08:00 a. m. local (13:00:00 UTC). La Vía Láctea se transforma desde coordenadas galácticas (l, b) a horizontales locales.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         1. ASTRONOMICAL ENGINE (IAU / MEEUS)
+         Bogotá, Colombia: 4.7110° N, 74.0721° W (-74.0721°)
+         Local: Friday, March 6, 2026, 08:00:00 a. m. (UTC-5)
+         UTC:   Friday, March 6, 2026, 13:00:00 UTC
+         ===================================================================== */
+      const OBSERVER = {
+        latDeg: 4.7110,
+        lonDeg: -74.0721,
+        utcDate: new Date(Date.UTC(2026, 2, 6, 13, 0, 0))
+      };
+
+      const DEG2RAD = Math.PI / 180;
+      const RAD2DEG = 180 / Math.PI;
+      const SPHERE_RADIUS = 10;
+
+      function normalizeDeg(a) {
+        let r = a % 360;
+        if (r < 0) r += 360;
+        return r;
+      }
+
+      function getJulianDate(date) {
+        let Y = date.getUTCFullYear();
+        let M = date.getUTCMonth() + 1;
+        const D =
+          date.getUTCDate() +
+          date.getUTCHours() / 24 +
+          date.getUTCMinutes() / 1440 +
+          date.getUTCSeconds() / 86400;
+        if (M <= 2) {
+          Y -= 1;
+          M += 12;
+        }
+        const A = Math.floor(Y / 100);
+        const B = 2 - A + Math.floor(A / 4);
+        return Math.floor(365.25 * (Y + 4716)) + Math.floor(30.6001 * (M + 1)) + D + B - 1524.5;
+      }
+
+      function getGMSTDeg(jd) {
+        const T = (jd - 2451545.0) / 36525.0;
+        return normalizeDeg(
+          280.46061837 +
+          360.98564736629 * (jd - 2451545.0) +
+          0.000387933 * T * T -
+          (T * T * T) / 38710000.0
+        );
+      }
+
+      const JD = getJulianDate(OBSERVER.utcDate);
+      const GMST_DEG = getGMSTDeg(JD);
+      const LST_DEG = normalizeDeg(GMST_DEG + OBSERVER.lonDeg);
+      const LST_HOURS = LST_DEG / 15.0;
+
+      function formatHMS(h) {
+        const hrs = Math.floor(h);
+        const minF = (h - hrs) * 60;
+        const mins = Math.floor(minF);
+        const secs = Math.round((minF - mins) * 60);
+        return `${String(hrs).padStart(2, "0")}h ${String(mins).padStart(2, "0")}m ${String(secs).padStart(2, "0")}s`;
+      }
+
+      function equatorialToHorizontal(raHours, decDeg) {
+        const ha = normalizeDeg(LST_DEG - raHours * 15.0) * DEG2RAD;
+        const dec = decDeg * DEG2RAD;
+        const lat = OBSERVER.latDeg * DEG2RAD;
+
+        const sinAlt = Math.sin(dec) * Math.sin(lat) + Math.cos(dec) * Math.cos(lat) * Math.cos(ha);
+        const alt = Math.asin(Math.max(-1, Math.min(1, sinAlt)));
+
+        const cosAz = (Math.sin(dec) - Math.sin(alt) * Math.sin(lat)) / (Math.cos(alt) * Math.cos(lat) + 1e-12);
+        let az = Math.acos(Math.max(-1, Math.min(1, cosAz)));
+        if (Math.sin(ha) > 0) az = 2 * Math.PI - az;
+
+        return { altDeg: alt * RAD2DEG, azDeg: az * RAD2DEG };
+      }
+
+      function altAzToCartesian(altDeg, azDeg, r = SPHERE_RADIUS) {
+        const alt = altDeg * DEG2RAD;
+        const az = azDeg * DEG2RAD;
+        const rh = r * Math.cos(alt);
+        return {
+          x: rh * Math.sin(az),
+          y: r * Math.sin(alt),
+          z: -rh * Math.cos(az)
+        };
+      }
+
+      function galacticToEquatorial(lDeg, bDeg) {
+        const l = lDeg * DEG2RAD;
+        const b = bDeg * DEG2RAD;
+        const lNCP = 122.93192 * DEG2RAD;
+        const decG = 27.12825 * DEG2RAD;
+        const raG = 192.85948 * DEG2RAD;
+
+        const sinDec = Math.sin(b) * Math.sin(decG) + Math.cos(b) * Math.cos(decG) * Math.cos(lNCP - l);
+        const dec = Math.asin(Math.max(-1, Math.min(1, sinDec)));
+
+        const y = Math.cos(b) * Math.sin(lNCP - l);
+        const x = Math.sin(b) * Math.cos(decG) - Math.cos(b) * Math.sin(decG) * Math.cos(lNCP - l);
+        const raDeg = normalizeDeg(RAD2DEG * (Math.atan2(y, x) + raG));
+        return { raHours: raDeg / 15.0, decDeg: dec * RAD2DEG };
+      }
+
+      /* =====================================================================
+         2. BRIGHT STAR CATALOG (J2000) & CONSTELLATIONS
+         ===================================================================== */
+      const STAR_CATALOG = [
+        // Primary bright stars
+        { id: "Sirius", ra: 6.7525, dec: -16.7161, mag: -1.46 },
+        { id: "Canopus", ra: 6.3992, dec: -52.6957, mag: -0.74 },
+        { id: "Arcturus", ra: 14.2610, dec: 19.1824, mag: -0.05 },
+        { id: "Vega", ra: 18.6156, dec: 38.7837, mag: 0.03 },
+        { id: "Capella", ra: 5.2782, dec: 45.9980, mag: 0.08 },
+        { id: "Rigel", ra: 5.2423, dec: -8.2016, mag: 0.13 },
+        { id: "Procyon", ra: 7.6550, dec: 5.2250, mag: 0.34 },
+        { id: "Betelgeuse", ra: 5.9195, dec: 7.4071, mag: 0.42 },
+        { id: "Altair", ra: 19.8464, dec: 8.8683, mag: 0.76 },
+        { id: "Aldebaran", ra: 4.5987, dec: 16.5093, mag: 0.86 },
+        { id: "Antares", ra: 16.4901, dec: -26.4320, mag: 0.96 },
+        { id: "Spica", ra: 13.4199, dec: -11.1613, mag: 0.97 },
+        { id: "Pollux", ra: 7.7553, dec: 28.0262, mag: 1.14 },
+        { id: "Fomalhaut", ra: 22.9608, dec: -29.6222, mag: 1.16 },
+        { id: "Deneb", ra: 20.6905, dec: 45.2803, mag: 1.25 },
+        { id: "Regulus", ra: 10.1395, dec: 11.9672, mag: 1.35 },
+        { id: "Polaris", ra: 2.5303, dec: 89.2641, mag: 1.98 },
+        // Orion
+        { id: "Bellatrix", ra: 5.4189, dec: 6.3497, mag: 1.64 },
+        { id: "Alnilam", ra: 5.6036, dec: -1.2019, mag: 1.69 },
+        { id: "Alnitak", ra: 5.6793, dec: -1.9426, mag: 1.77 },
+        { id: "Saiph", ra: 5.7959, dec: -9.6696, mag: 2.09 },
+        { id: "Mintaka", ra: 5.5334, dec: -0.2991, mag: 2.23 },
+        { id: "Meissa", ra: 5.5856, dec: 9.9342, mag: 3.39 },
+        // Canis Major
+        { id: "Adhara", ra: 6.9771, dec: -28.9721, mag: 1.50 },
+        { id: "Wezen", ra: 7.1399, dec: -26.3932, mag: 1.83 },
+        { id: "Mirzam", ra: 6.3783, dec: -17.9559, mag: 1.98 },
+        { id: "Aludra", ra: 7.4016, dec: -29.3031, mag: 2.45 },
+        // Crux
+        { id: "Acrux", ra: 12.4433, dec: -63.0991, mag: 0.77 },
+        { id: "Mimosa", ra: 12.7953, dec: -59.6888, mag: 1.25 },
+        { id: "Gacrux", ra: 12.5194, dec: -57.1132, mag: 1.63 },
+        { id: "Imai", ra: 12.2525, dec: -58.7489, mag: 2.79 },
+        // Centaurus
+        { id: "AlphaCen", ra: 14.6601, dec: -60.8339, mag: -0.01 },
+        { id: "Hadar", ra: 14.0637, dec: -60.3730, mag: 0.61 },
+        { id: "Menkent", ra: 14.1114, dec: -36.3700, mag: 2.06 },
+        // Scorpius
+        { id: "Shaula", ra: 17.5601, dec: -37.1038, mag: 1.62 },
+        { id: "Sargas", ra: 17.6219, dec: -42.9978, mag: 1.86 },
+        { id: "Dschubba", ra: 16.0056, dec: -22.6217, mag: 2.29 },
+        { id: "Graffias", ra: 16.0906, dec: -19.8055, mag: 2.56 },
+        { id: "EpsilonSco", ra: 16.8361, dec: -34.2932, mag: 2.29 },
+        // Ursa Major
+        { id: "Dubhe", ra: 11.0621, dec: 61.7510, mag: 1.79 },
+        { id: "Merak", ra: 11.0307, dec: 56.3824, mag: 2.37 },
+        { id: "Phecda", ra: 11.8972, dec: 53.6948, mag: 2.44 },
+        { id: "Megrez", ra: 12.2571, dec: 57.0326, mag: 3.31 },
+        { id: "Alioth", ra: 12.9005, dec: 55.9598, mag: 1.76 },
+        { id: "Mizar", ra: 13.3988, dec: 54.9254, mag: 2.23 },
+        { id: "Alkaid", ra: 13.7923, dec: 49.3133, mag: 1.85 },
+        // Cassiopeia
+        { id: "Schedar", ra: 0.6751, dec: 56.5373, mag: 2.24 },
+        { id: "Caph", ra: 0.1529, dec: 59.1498, mag: 2.28 },
+        { id: "GammaCas", ra: 0.9451, dec: 60.7167, mag: 2.47 },
+        { id: "Ruchbah", ra: 1.4303, dec: 60.2353, mag: 2.68 },
+        { id: "Segin", ra: 1.9066, dec: 63.6701, mag: 3.35 },
+        // Cygnus
+        { id: "Sadr", ra: 20.3705, dec: 40.2567, mag: 2.23 },
+        { id: "Gienah", ra: 20.7702, dec: 33.9703, mag: 2.48 },
+        { id: "Albireo", ra: 19.5120, dec: 27.9597, mag: 3.05 },
+        { id: "Fawaris", ra: 19.7496, dec: 45.1308, mag: 2.86 },
+        // Taurus & Leo
+        { id: "Elnath", ra: 5.4382, dec: 28.6075, mag: 1.65 },
+        { id: "Alcyone", ra: 3.7914, dec: 24.1051, mag: 2.87 },
+        { id: "Tianguan", ra: 5.6274, dec: 21.1425, mag: 3.00 },
+        { id: "Denebola", ra: 11.8177, dec: 14.5721, mag: 2.14 },
+        { id: "Algieba", ra: 10.3329, dec: 19.8415, mag: 2.01 },
+        { id: "Zosma", ra: 11.2351, dec: 20.5237, mag: 2.56 },
+        { id: "Chertan", ra: 11.2373, dec: 15.4296, mag: 3.33 },
+        // Gemini & Carina
+        { id: "Castor", ra: 7.5767, dec: 31.8883, mag: 1.58 },
+        { id: "Alhena", ra: 6.6285, dec: 16.3993, mag: 1.93 },
+        { id: "Avior", ra: 8.3752, dec: -59.5095, mag: 1.86 },
+        { id: "Miaplacidus", ra: 9.2200, dec: -69.7172, mag: 1.67 },
+        { id: "Aspidiske", ra: 9.2848, dec: -59.2752, mag: 2.21 }
+      ];
+
+      const starMap = {};
+      STAR_CATALOG.forEach((s) => {
+        const h = equatorialToHorizontal(s.ra, s.dec);
+        s.altDeg = h.altDeg;
+        s.azDeg = h.azDeg;
+        s.cPos = altAzToCartesian(h.altDeg, h.azDeg, SPHERE_RADIUS);
+        starMap[s.id] = s;
+      });
+
+      const CONSTELLATIONS = [
+        { name: "ORIÓN", labelStar: "Alnilam", pairs: [["Betelgeuse","Bellatrix"],["Bellatrix","Mintaka"],["Mintaka","Alnilam"],["Alnilam","Alnitak"],["Alnitak","Betelgeuse"],["Mintaka","Rigel"],["Alnitak","Saiph"],["Rigel","Saiph"],["Betelgeuse","Meissa"],["Bellatrix","Meissa"]] },
+        { name: "CRUZ DEL SUR", labelStar: "Mimosa", pairs: [["Acrux","Gacrux"],["Mimosa","Imai"]] },
+        { name: "CENTAURO", labelStar: "Hadar", pairs: [["AlphaCen","Hadar"],["Hadar","Menkent"]] },
+        { name: "ESCORPIO", labelStar: "Antares", pairs: [["Graffias","Dschubba"],["Dschubba","Antares"],["Antares","EpsilonSco"],["EpsilonSco","Shaula"],["Shaula","Sargas"]] },
+        { name: "OSA MAYOR", labelStar: "Megrez", pairs: [["Dubhe","Merak"],["Merak","Phecda"],["Phecda","Megrez"],["Megrez","Dubhe"],["Megrez","Alioth"],["Alioth","Mizar"],["Mizar","Alkaid"]] },
+        { name: "CASIOPEA", labelStar: "GammaCas", pairs: [["Caph","Schedar"],["Schedar","GammaCas"],["GammaCas","Ruchbah"],["Ruchbah","Segin"]] },
+        { name: "CISNE", labelStar: "Sadr", pairs: [["Deneb","Sadr"],["Sadr","Albireo"],["Fawaris","Sadr"],["Sadr","Gienah"]] },
+        { name: "CAN MAYOR", labelStar: "Sirius", pairs: [["Sirius","Mirzam"],["Sirius","Wezen"],["Wezen","Adhara"],["Wezen","Aludra"]] },
+        { name: "TAURO", labelStar: "Aldebaran", pairs: [["Elnath","Aldebaran"],["Aldebaran","Tianguan"],["Aldebaran","Alcyone"]] },
+        { name: "LEO", labelStar: "Regulus", pairs: [["Regulus","Algieba"],["Algieba","Zosma"],["Zosma","Denebola"],["Denebola","Chertan"],["Chertan","Regulus"]] },
+        { name: "GÉMINIS", labelStar: "Pollux", pairs: [["Castor","Pollux"],["Pollux","Alhena"]] },
+        { name: "CARINA", labelStar: "Canopus", pairs: [["Canopus","Avior"],["Avior","Aspidiske"],["Avior","Miaplacidus"]] }
+      ];
+
+      /* =====================================================================
+         3. SUN, MOON & PLANETS FOR MARCH 6, 2026 13:00 UTC
+         ===================================================================== */
+      function computeBodies() {
+        const d = JD - 2451545.0;
+        const T = d / 36525.0;
+        const obl = (23.439291 - 0.0130042 * T) * DEG2RAD;
+
+        function eclToEq(lonDeg, latDeg) {
+          const l = lonDeg * DEG2RAD;
+          const b = latDeg * DEG2RAD;
+          const ra = Math.atan2(Math.sin(l) * Math.cos(obl) - Math.tan(b) * Math.sin(obl), Math.cos(l));
+          const dec = Math.asin(Math.sin(b) * Math.cos(obl) + Math.cos(b) * Math.sin(obl) * Math.sin(l));
+          return { raHours: normalizeDeg(ra * RAD2DEG) / 15.0, decDeg: dec * RAD2DEG };
+        }
+
+        // Sun
+        const L0 = normalizeDeg(280.46646 + 36000.76983 * T);
+        const Msun = normalizeDeg(357.52911 + 35999.05029 * T) * DEG2RAD;
+        const sunLon = normalizeDeg(L0 + 1.914602 * Math.sin(Msun) + 0.019993 * Math.sin(2 * Msun));
+        const sunEq = eclToEq(sunLon, 0);
+        const sunH = equatorialToHorizontal(sunEq.raHours, sunEq.decDeg);
+
+        // Moon
+        const Lm = normalizeDeg(218.3164477 + 481267.88123421 * T);
+        const Dm = normalizeDeg(297.8501921 + 445267.1114034 * T);
+        const Mm = normalizeDeg(134.9633964 + 477198.8675055 * T);
+        const Fm = normalizeDeg(93.2720950 + 483202.0175233 * T);
+        const moonLon = normalizeDeg(
+          Lm + 6.289 * Math.sin(Mm * DEG2RAD) + 1.274 * Math.sin((2 * Dm - Mm) * DEG2RAD) + 0.658 * Math.sin(2 * Dm * DEG2RAD)
+        );
+        const moonLat = 5.128 * Math.sin(Fm * DEG2RAD);
+        const moonEq = eclToEq(moonLon, moonLat);
+        const moonH = equatorialToHorizontal(moonEq.raHours, moonEq.decDeg);
+        const illum = ((1 - Math.cos(normalizeDeg(moonLon - sunLon) * DEG2RAD)) / 2) * 100;
+
+        function planetHelio(a, e, I, L, wBar, Om) {
+          const M = normalizeDeg(L - wBar) * DEG2RAD;
+          let E = M;
+          for (let i = 0; i < 6; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+          const xO = a * (Math.cos(E) - e);
+          const yO = a * Math.sqrt(1 - e * e) * Math.sin(E);
+          const w = (wBar - Om) * DEG2RAD, o = Om * DEG2RAD, inc = I * DEG2RAD;
+          const cw = Math.cos(w), sw = Math.sin(w), co = Math.cos(o), so = Math.sin(o), ci = Math.cos(inc), si = Math.sin(inc);
+          return {
+            x: (cw * co - sw * so * ci) * xO + (-sw * co - cw * so * ci) * yO,
+            y: (cw * so + sw * co * ci) * xO + (-sw * so + cw * co * ci) * yO,
+            z: (sw * si) * xO + (cw * si) * yO
+          };
+        }
+
+        const earth = planetHelio(1.000002, 0.01671, 0, normalizeDeg(100.464 + 0.9856091 * d), 102.937, 0);
+        const pDefs = [
+          { name: "Venus",   a: 0.72333, e: 0.00677, I: 3.395, L: 181.980 + 1.60213034 * d, w: 131.564, O: 76.680 },
+          { name: "Marte",   a: 1.52368, e: 0.09340, I: 1.850, L: 355.433 + 0.52403295 * d, w: 336.060, O: 49.558 },
+          { name: "Júpiter", a: 5.20260, e: 0.04849, I: 1.303, L: 34.351  + 0.08309121 * d, w: 14.331,  O: 100.464 },
+          { name: "Saturno", a: 9.55491, e: 0.05551, I: 2.489, L: 50.077  + 0.03345965 * d, w: 93.057,  O: 113.665 }
+        ];
+
+        const bodies = [
+          { name: "Sol", altDeg: sunH.altDeg, azDeg: sunH.azDeg, kind: "sun", visible: sunH.altDeg >= 0, cPos: altAzToCartesian(sunH.altDeg, sunH.azDeg) },
+          { name: `Luna (${illum.toFixed(0)}%)`, altDeg: moonH.altDeg, azDeg: moonH.azDeg, kind: "moon", visible: moonH.altDeg >= 0, cPos: altAzToCartesian(moonH.altDeg, moonH.azDeg) }
+        ];
+
+        pDefs.forEach((p) => {
+          const hel = planetHelio(p.a, p.e, p.I, normalizeDeg(p.L), p.w, p.O);
+          const gx = hel.x - earth.x, gy = hel.y - earth.y, gz = hel.z - earth.z;
+          const lon = normalizeDeg(Math.atan2(gy, gx) * RAD2DEG);
+          const lat = Math.atan2(gz, Math.sqrt(gx * gx + gy * gy)) * RAD2DEG;
+          const eq = eclToEq(lon, lat);
+          const h = equatorialToHorizontal(eq.raHours, eq.decDeg);
+          bodies.push({ name: p.name, altDeg: h.altDeg, azDeg: h.azDeg, kind: "planet", visible: h.altDeg >= 0, cPos: altAzToCartesian(h.altDeg, h.azDeg) });
+        });
+
+        return bodies;
+      }
+
+      const CELESTIAL_BODIES = computeBodies();
+
+      /* =====================================================================
+         4. THREE.JS 3D SPHERE WITH GRACEFUL 2D CANVAS FALLBACK
+         ===================================================================== */
+      const container = document.getElementById("canvas-container");
+      let seed = 20260306;
+      function seededRand() {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      }
+      function gaussRand() {
+        return (seededRand() + seededRand() + seededRand() + seededRand()) / 4 - 0.5;
+      }
+
+      let sceneObjects = { linesGroup: null, labelsGroup: null, gridGroup: null };
+      let stateShow = { lines: true, labels: true, grid: true };
+
+      function initWebGLScene() {
+        if (typeof THREE === "undefined") throw new Error("Three.js unavailable");
+
+        const width = Math.max(container.clientWidth, 300);
+        const height = Math.max(container.clientHeight, 300);
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 200);
+        camera.position.set(0, 7.2, 29.0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(width, height);
+        container.innerHTML = "";
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.enablePan = false;
+        controls.minDistance = 14;
+        controls.maxDistance = 42;
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 0.42;
+
+        let resumeTimer = null;
+        controls.addEventListener("start", () => {
+          controls.autoRotate = false;
+          if (resumeTimer) clearTimeout(resumeTimer);
+        });
+        controls.addEventListener("end", () => {
+          if (resumeTimer) clearTimeout(resumeTimer);
+          resumeTimer = setTimeout(() => { controls.autoRotate = true; }, 2600);
+        });
+
+        const globeGroup = new THREE.Group();
+        globeGroup.rotation.x = 0.14;
+        globeGroup.rotation.y = -0.3;
+        scene.add(globeGroup);
+
+        // Offscreen canvas textures
+        function makeRadialTex(innerA = 1, midStop = 0.25) {
+          const s = 64, c = document.createElement("canvas");
+          c.width = s; c.height = s;
+          const ctx = c.getContext("2d");
+          const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+          g.addColorStop(0, `rgba(255,255,255,${innerA})`);
+          g.addColorStop(midStop, `rgba(235,238,245,${innerA * 0.65})`);
+          g.addColorStop(0.6, `rgba(175,180,192,${innerA * 0.14})`);
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+          return new THREE.CanvasTexture(c);
+        }
+
+        function makeSpikeTex() {
+          const s = 128, c = document.createElement("canvas");
+          c.width = s; c.height = s;
+          const ctx = c.getContext("2d");
+          const half = s / 2;
+          const g = ctx.createRadialGradient(half, half, 0, half, half, half);
+          g.addColorStop(0, "rgba(255,255,255,1)");
+          g.addColorStop(0.15, "rgba(245,248,255,0.75)");
+          g.addColorStop(0.42, "rgba(185,192,205,0.14)");
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+          ctx.save();
+          ctx.translate(half, half);
+          ctx.globalCompositeOperation = "screen";
+          [0, Math.PI / 2].forEach((ang) => {
+            ctx.save();
+            ctx.rotate(ang);
+            const lg = ctx.createLinearGradient(-half * 0.9, 0, half * 0.9, 0);
+            lg.addColorStop(0, "rgba(255,255,255,0)");
+            lg.addColorStop(0.5, "rgba(255,255,255,0.42)");
+            lg.addColorStop(1, "rgba(255,255,255,0)");
+            ctx.fillStyle = lg;
+            ctx.fillRect(-half * 0.9, -0.75, half * 1.8, 1.5);
+            ctx.restore();
+          });
+          ctx.restore();
+          return new THREE.CanvasTexture(c);
+        }
+
+        function makeTextSprite(text, scale = 0.85, alpha = 0.65) {
+          const c = document.createElement("canvas");
+          c.width = 256; c.height = 64;
+          const ctx = c.getContext("2d");
+          ctx.font = "300 22px Montserrat, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+          ctx.fillText(text, 128, 32);
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: new THREE.CanvasTexture(c),
+            transparent: true,
+            depthWrite: false
+          }));
+          sp.scale.set(scale * 3.1, scale * 0.78, 1);
+          return sp;
+        }
+
+        const starTex = makeRadialTex(1, 0.22);
+        const nebulaTex = makeRadialTex(0.32, 0.35);
+        const spikeTex = makeSpikeTex();
+
+        // Subtle dark glass sphere core
+        const glassMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(SPHERE_RADIUS * 0.992, 48, 32),
+          new THREE.MeshBasicMaterial({ color: 0x050507, transparent: true, opacity: 0.42, depthWrite: false })
+        );
+        globeGroup.add(glassMesh);
+
+        // Celestial grid rings + Horizon + Cardinal markers
+        const gridGroup = new THREE.Group();
+        const horizonMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42 });
+        const subtleRingMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.08 });
+
+        function addCircleRing(r, y, mat) {
+          const pts = [];
+          for (let i = 0; i <= 96; i++) {
+            const a = (i / 96) * Math.PI * 2;
+            pts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+          }
+          gridGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
+        }
+
+        addCircleRing(SPHERE_RADIUS, 0, horizonMat);
+        addCircleRing(SPHERE_RADIUS * Math.cos(30 * DEG2RAD), SPHERE_RADIUS * Math.sin(30 * DEG2RAD), subtleRingMat);
+        addCircleRing(SPHERE_RADIUS * Math.cos(60 * DEG2RAD), SPHERE_RADIUS * Math.sin(60 * DEG2RAD), subtleRingMat);
+        addCircleRing(SPHERE_RADIUS * Math.cos(30 * DEG2RAD), -SPHERE_RADIUS * Math.sin(30 * DEG2RAD), subtleRingMat);
+
+        for (let m = 0; m < 6; m++) {
+          const pts = [];
+          const az = (m / 6) * Math.PI;
+          for (let i = 0; i <= 96; i++) {
+            const t = (i / 96) * Math.PI * 2;
+            pts.push(new THREE.Vector3(Math.sin(t) * Math.sin(az) * SPHERE_RADIUS, Math.cos(t) * SPHERE_RADIUS, -Math.sin(t) * Math.cos(az) * SPHERE_RADIUS));
+          }
+          gridGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), subtleRingMat));
+        }
+
+        [{ t: "N", az: 0 }, { t: "E", az: 90 }, { t: "S", az: 180 }, { t: "O", az: 270 }].forEach((c) => {
+          const lbl = makeTextSprite(c.t, 0.72, 0.85);
+          const p = altAzToCartesian(0, c.az, SPHERE_RADIUS + 0.78);
+          lbl.position.set(p.x, p.y, p.z);
+          gridGroup.add(lbl);
+        });
+        globeGroup.add(gridGroup);
+
+        // Volumetric Milky Way: Layer 1 (12,500 fine stars)
+        const mwPos = [], mwCol = [];
+        for (let i = 0; i < 12500; i++) {
+          const isBulge = seededRand() < 0.36;
+          const l = isBulge ? (gaussRand() * 92 + 360) % 360 : seededRand() * 360;
+          const b = isBulge ? gaussRand() * 32 : gaussRand() * 22;
+          if (Math.abs(b + Math.sin(l * 0.085) * 1.8) < 1.5 && seededRand() < 0.5) continue;
+
+          const eq = galacticToEquatorial(l, b);
+          const h = equatorialToHorizontal(eq.raHours, eq.decDeg);
+          const p = altAzToCartesian(h.altDeg, h.azDeg, SPHERE_RADIUS * (0.97 + (seededRand() - 0.5) * 0.04));
+          mwPos.push(p.x, p.y, p.z);
+
+          const distBulge = Math.min(Math.abs(l), Math.abs(360 - l));
+          const boost = Math.exp(-(distBulge * distBulge) / 1500) * 0.32;
+          const br = Math.min(1, (h.altDeg >= 0 ? 0.38 : 0.17) + seededRand() * 0.42 + boost);
+          mwCol.push(br * 0.96, br * 0.97, br);
+        }
+        const mwGeo = new THREE.BufferGeometry();
+        mwGeo.setAttribute("position", new THREE.Float32BufferAttribute(mwPos, 3));
+        mwGeo.setAttribute("color", new THREE.Float32BufferAttribute(mwCol, 3));
+        globeGroup.add(new THREE.Points(mwGeo, new THREE.PointsMaterial({
+          size: 0.16,
+          map: starTex,
+          transparent: true,
+          opacity: 0.8,
+          vertexColors: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        })));
+
+        // Layer 2: Soft glowing silver/smoke-gray nebula clouds
+        const nebPos = [], nebCol = [];
+        for (let i = 0; i < 950; i++) {
+          const isCore = i < 340;
+          const l = isCore ? (gaussRand() * 72 + 360) % 360 : seededRand() * 360;
+          const b = isCore ? gaussRand() * 24 : gaussRand() * 14;
+          const eq = galacticToEquatorial(l, b);
+          const h = equatorialToHorizontal(eq.raHours, eq.decDeg);
+          const p = altAzToCartesian(h.altDeg, h.azDeg, SPHERE_RADIUS * (0.96 + (seededRand() - 0.5) * 0.045));
+          nebPos.push(p.x, p.y, p.z);
+          const inten = (isCore ? 0.32 : 0.17) + seededRand() * 0.14;
+          nebCol.push(inten * 0.94, inten * 0.96, inten);
+        }
+        const nebGeo = new THREE.BufferGeometry();
+        nebGeo.setAttribute("position", new THREE.Float32BufferAttribute(nebPos, 3));
+        nebGeo.setAttribute("color", new THREE.Float32BufferAttribute(nebCol, 3));
+        globeGroup.add(new THREE.Points(nebGeo, new THREE.PointsMaterial({
+          size: 1.5,
+          map: nebulaTex,
+          transparent: true,
+          opacity: 0.36,
+          vertexColors: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        })));
+
+        // Layer 3: Dark dust-lane attenuation particles
+        const dustPos = [];
+        for (let i = 0; i < 480; i++) {
+          const l = seededRand() * 360;
+          const b = Math.sin(l * 0.085) * -1.8 + gaussRand() * 6;
+          const eq = galacticToEquatorial(l, b);
+          const h = equatorialToHorizontal(eq.raHours, eq.decDeg);
+          const p = altAzToCartesian(h.altDeg, h.azDeg, SPHERE_RADIUS * 0.99);
+          dustPos.push(p.x, p.y, p.z);
+        }
+        const dustGeo = new THREE.BufferGeometry();
+        dustGeo.setAttribute("position", new THREE.Float32BufferAttribute(dustPos, 3));
+        globeGroup.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({
+          size: 1.15,
+          color: 0x050507,
+          transparent: true,
+          opacity: 0.52,
+          depthWrite: false
+        })));
+
+        // Catalog bright stars with gentle twinkle
+        const twinklers = [];
+        STAR_CATALOG.forEach((s) => {
+          const magF = Math.max(0.24, Math.min(1.4, (3.8 - s.mag) * 0.27));
+          const hero = s.mag <= 1.25;
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: hero ? spikeTex : starTex,
+            color: s.altDeg >= 0 ? 0xffffff : 0x8a8e98,
+            transparent: true,
+            opacity: s.altDeg >= 0 ? Math.min(1, 0.6 + magF * 0.4) : 0.25,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+          }));
+          sp.position.set(s.cPos.x, s.cPos.y, s.cPos.z);
+          const sc = s.altDeg >= 0 ? (hero ? 0.58 + magF * 0.62 : 0.3 + magF * 0.46) : 0.22;
+          sp.scale.set(sc, sc, 1);
+          globeGroup.add(sp);
+          if (s.altDeg >= 0 && s.mag <= 1.6) {
+            twinklers.push({ sp, base: sc, phase: seededRand() * Math.PI * 2, speed: 0.8 + seededRand() * 1.4 });
+          }
+        });
+
+        // Constellation lines & labels
+        const linesGroup = new THREE.Group();
+        const labelsGroup = new THREE.Group();
+        const lineMat = new THREE.LineBasicMaterial({ color: 0xd0d4dc, transparent: true, opacity: 0.38 });
+
+        CONSTELLATIONS.forEach((c) => {
+          c.pairs.forEach(([aId, bId]) => {
+            const sa = starMap[aId], sb = starMap[bId];
+            if (!sa || !sb) return;
+            const pts = [new THREE.Vector3(sa.cPos.x, sa.cPos.y, sa.cPos.z), new THREE.Vector3(sb.cPos.x, sb.cPos.y, sb.cPos.z)];
+            linesGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+          });
+          const ls = starMap[c.labelStar];
+          if (ls) {
+            const lbl = makeTextSprite(c.name, 0.72, ls.altDeg >= 0 ? 0.62 : 0.24);
+            lbl.position.set(ls.cPos.x * 1.04, ls.cPos.y * 1.04, ls.cPos.z * 1.04);
+            labelsGroup.add(lbl);
+          }
+        });
+        globeGroup.add(linesGroup);
+        globeGroup.add(labelsGroup);
+
+        // Sun, Moon & Planets
+        CELESTIAL_BODIES.forEach((b) => {
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: b.kind === "sun" ? spikeTex : starTex,
+            color: 0xffffff,
+            transparent: true,
+            opacity: b.visible ? 0.98 : 0.25,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+          }));
+          sp.position.set(b.cPos.x, b.cPos.y, b.cPos.z);
+          const sc = b.kind === "sun" ? 1.55 : b.kind === "moon" ? 1.0 : 0.65;
+          sp.scale.set(sc, sc, 1);
+          globeGroup.add(sp);
+          if (b.visible) {
+            const lbl = makeTextSprite(b.name.toUpperCase(), 0.66, 0.85);
+            lbl.position.set(b.cPos.x * 1.07, b.cPos.y * 1.07, b.cPos.z * 1.07);
+            labelsGroup.add(lbl);
+          }
+        });
+
+        sceneObjects = { linesGroup, labelsGroup, gridGroup };
+
+        // Resize observer
+        function handleResize() {
+          const w = Math.max(container.clientWidth, 240);
+          const h = Math.max(container.clientHeight, 240);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        }
+        window.addEventListener("resize", handleResize);
+
+        const clock = new THREE.Clock();
+        function animate() {
+          requestAnimationFrame(animate);
+          const t = clock.getElapsedTime();
+          controls.update();
+          for (let i = 0; i < twinklers.length; i++) {
+            const tw = twinklers[i];
+            const pulse = 1 + Math.sin(t * tw.speed + tw.phase) * 0.14;
+            tw.sp.scale.set(tw.base * pulse, tw.base * pulse, 1);
+          }
+          renderer.render(scene, camera);
+        }
+        animate();
+      }
+
+      // Graceful HTML5 2D Canvas Fallback if WebGL fails
+      function init2DFallback() {
+        const canvas = document.createElement("canvas");
+        canvas.style.width = "100%";
+        canvas.style.height = "100%";
+        canvas.style.display = "block";
+        container.innerHTML = "";
+        container.appendChild(canvas);
+        const ctx = canvas.getContext("2d");
+
+        let rotY = 0;
+        const pts = [];
+        for (let i = 0; i < 600; i++) {
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          pts.push({
+            x: Math.sin(phi) * Math.cos(theta),
+            y: Math.cos(phi),
+            z: Math.sin(phi) * Math.sin(theta),
+            r: Math.random() * 1.4 + 0.3
+          });
+        }
+
+        function draw() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const w = container.clientWidth || 360;
+          const h = container.clientHeight || 360;
+          if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+            canvas.width = w * dpr;
+            canvas.height = h * dpr;
+          }
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, w, h);
+
+          const cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.42;
+          ctx.strokeStyle = "rgba(255,255,255,0.22)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(cx, cy, R, 0, Math.PI * 2);
+          ctx.stroke();
+
+          rotY += 0.0025;
+          const c = Math.cos(rotY), s = Math.sin(rotY);
+          pts.forEach((p) => {
+            const x = p.x * c - p.z * s;
+            const z = p.x * s + p.z * c;
+            const sx = cx + x * R;
+            const sy = cy + p.y * R;
+            ctx.fillStyle = `rgba(255,255,255,${z > 0 ? 0.85 : 0.2})`;
+            ctx.beginPath();
+            ctx.arc(sx, sy, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          requestAnimationFrame(draw);
+        }
+        draw();
+      }
+
+      try {
+        initWebGLScene();
+      } catch (err) {
+        console.warn("WebGL unavailable, falling back to 2D Canvas:", err);
+        init2DFallback();
+      }
+
+      /* =====================================================================
+         5. UI CONTROLS, MODAL & SPOTIFY DUAL PLAYER
+         ===================================================================== */
+      const toggleLinesBtn = document.getElementById("toggleLines");
+      const toggleLabelsBtn = document.getElementById("toggleLabels");
+      const toggleGridBtn = document.getElementById("toggleGrid");
+
+      toggleLinesBtn.addEventListener("click", () => {
+        stateShow.lines = !stateShow.lines;
+        if (sceneObjects.linesGroup) sceneObjects.linesGroup.visible = stateShow.lines;
+        toggleLinesBtn.classList.toggle("active", stateShow.lines);
+      });
+      toggleLabelsBtn.addEventListener("click", () => {
+        stateShow.labels = !stateShow.labels;
+        if (sceneObjects.labelsGroup) sceneObjects.labelsGroup.visible = stateShow.labels;
+        toggleLabelsBtn.classList.toggle("active", stateShow.labels);
+      });
+      toggleGridBtn.addEventListener("click", () => {
+        stateShow.grid = !stateShow.grid;
+        if (sceneObjects.gridGroup) sceneObjects.gridGroup.visible = stateShow.grid;
+        toggleGridBtn.classList.toggle("active", stateShow.grid);
+      });
+
+      // Modal
+      const astroModal = document.getElementById("astroModal");
+      document.getElementById("ephemSummary").innerHTML = `
+        <div class="ephem-item"><div class="k">Coordenadas</div><div class="v">4.7110° N, 74.0721° O</div></div>
+        <div class="ephem-item"><div class="k">Fecha UTC</div><div class="v">6 Mar 2026 · 13:00 UTC</div></div>
+        <div class="ephem-item"><div class="k">Fecha Juliana</div><div class="v">${JD.toFixed(5)}</div></div>
+        <div class="ephem-item"><div class="k">LST Bogotá</div><div class="v">${formatHMS(LST_HOURS)}</div></div>
+      `;
+      const visibleBodies = CELESTIAL_BODIES.filter((b) => b.visible);
+      document.getElementById("ephemBodiesList").innerHTML = visibleBodies.length
+        ? visibleBodies.map((b) => `<li><span>${b.name}</span><span>Alt ${b.altDeg.toFixed(1)}° · Az ${b.azDeg.toFixed(0)}°</span></li>`).join("")
+        : `<li><span>Sin cuerpos sobre el horizonte</span><span>Alt &lt; 0°</span></li>`;
+
+      document.getElementById("openInfoBtn").addEventListener("click", () => astroModal.classList.add("open"));
+      document.getElementById("closeModalBtn").addEventListener("click", () => astroModal.classList.remove("open"));
+      astroModal.addEventListener("click", (e) => { if (e.target === astroModal) astroModal.classList.remove("open"); });
+
+      // Spotify Widget (Single track embed)
+      const spotifyEmbedPanel = document.getElementById("spotifyEmbedPanel");
+      document.getElementById("spotifyToggleBtn").addEventListener("click", () => {
+        spotifyEmbedPanel.classList.toggle("open");
+      });
+    })();
+  </script>
+</body>
+</html>
